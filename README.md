@@ -7,9 +7,11 @@ bryggor som förklarar skillnaden mellan två scenarier.
 
 Appen körs helt i webbläsaren. Den behöver ingen server, ingen databas och inga nycklar.
 
-**Underlaget i repot är syntetiskt.** Bolaget Demobostäder AB finns inte, och alla belopp,
-projekt och adresser är påhittade. Byt ut `public/planering/data/underlag.js` mot det egna
-bolagets siffror, se avsnittet Byta underlag.
+**Underlaget i repot är syntetiskt.** Siffrorna är skapade från grunden, inte maskerade eller
+skalade från ett riktigt bolag, och projektlistan är tom. Byt ut
+`public/planering/data/underlag.js` mot det egna bolagets siffror, se avsnittet Byta underlag.
+Exempelsiffrorna är inte beslutsstöd och räknemotorn måste valideras mot nya underlag innan den
+används i verksamheten.
 
 ## Funktioner
 
@@ -17,7 +19,11 @@ bolagets siffror, se avsnittet Byta underlag.
   med tabeller och diagram per år över en rullande tioårshorisont.
 - Scenarier som relativa avvikelser mot basplanen: ränteuppgång med genomslag efter
   bindning, drivare per kostnadsslag, investeringsvolym, projekt in och ut ur planen,
-  nyproduktion med hyra och drift.
+  nyproduktion med hyra och drift. Egna scenarier sparas som avvikelser, så att de följer med
+  när basplanen ändras.
+- Projektregister med projektval per scenario och investeringsram (golv och tak per år).
+- Långtidsprognos över tio år, med beskrivning av varje scenario i en tooltip i listan.
+- Basplanen är låst; duplicera den för att ändra antaganden och projekt.
 - Kombination av flera scenarier med redovisning av varje dels effekt och av fältkrockar.
 - Snabbspakar, känslighetsanalys och gränsvärdessökning (vid vilken ränta bryts målet?).
 - Inläsning av tertialprognos, investeringsspec eller sparat scenario (xlsx, csv, json)
@@ -54,6 +60,10 @@ public/planering/        Själva planeringsappen. Ren JavaScript utan beroenden,
   app/diagram.js         Diagram i ren SVG
   app/las-fil.js         Läser xlsx, csv och json i webbläsaren
   app/skriv-xlsx.js      Skriver xlsx i webbläsaren
+  app/register.js        Projektregister och projektval
+  app/register-scenarier.js  Scenarier som avvikelser mot basplanen, migrering av äldre lagring
+  app/investeringsram.js Golv och tak för investeringsvolymen per år
+  app/scenario-tooltip.css  Tooltip med scenariobeskrivning
   app/agent-api.js       Anropbart API mot motorn (utfall, jämför, förklara, känslighet, gräns)
   data/underlag.js       Underlaget: budget, drivare, finans, avskrivningar, projekt
 
@@ -65,11 +75,17 @@ src/                     React-lager runt planeringsappen (Vite, TanStack Router
   lib/motor.ts           Brygga till motorn i iframen, så att alla vyer räknar med samma kod
   lib/mal.ts             Bedömning mot mål och varningstexter
   lib/stress.ts          Färdiga stresstester
+  lib/planering.test.ts  Tester av räknemotorn och agent-API:t
 ```
 
 Räknemotorn finns på ett ställe, i `public/planering/app/modell.js`. React-lagret räknar
 aldrig själv utan anropar motorn via `agent-api.js`. Publicerade scenarier sparas som frysta
-indata och räknas om i motorn när styrelsevyn öppnas.
+indata och räknas om i motorn när styrelsevyn öppnas. Vid publicering hämtas det aktiva
+scenariots färdiga indata direkt ur planeringsvyn (`window.Planering.aktivtScenario()`),
+eftersom egna scenarier i webbläsarens lagring (`plan_ekplan_v2`) bara innehåller avvikelser.
+
+Alla belopp är i tkr, med basår 2026 och ett rullande tioårsfönster. Byter du basår behöver
+även basårslogiken anpassas.
 
 ## Byta underlag
 

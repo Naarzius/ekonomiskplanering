@@ -1,0 +1,21 @@
+.scenario-tooltip {
+  position: fixed;
+  z-index: 1000;
+  width: 340px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  padding: 14px 16px;
+  background: var(--yta);
+  color: var(--ink-2);
+  border: 1px solid var(--linje-stark);
+  border-radius: var(--radie-md);
+  box-shadow: var(--skugga-md);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.scenario-tooltip[hidden] { display: none; }
+.scenario-tooltip strong { display: block; color: var(--ink); font-size: 13px; margin-bottom: 8px; }
+.scenario-tooltip ul { margin: 0; padding-left: 17px; }
+.scenario-tooltip li + li { margin-top: 6px; }
+.scenario-tooltip p { margin: 8px 0 0; color: var(--ink-3); }

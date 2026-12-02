@@ -12,7 +12,7 @@ const NYCKEL_MAL = "ekplan_mal_v1";
 const NYCKEL_PUBLICERADE = "ekplan_publicerade_v1";
 
 /** Planeringsvyns egen lagringsnyckel (se public/planering/app/ui.js). */
-export const NYCKEL_PLANERING = "ekplan_v2";
+export const NYCKEL_PLANERING = "plan_ekplan_v2";
 
 /* Måtten är de som räknemotorn lämnar i API.utfall(...).nyckeltal.
  * Gränserna är exempel anpassade till demounderlaget och ska ersättas av
@@ -31,8 +31,8 @@ export const STANDARDMAL: Mal[] = [
     matt: "resultat_efter_finansnetto",
     etikett: "Resultat efter finansiella poster",
     riktning: "minst",
-    grans: 50,
-    marginal: 20,
+    grans: 3,
+    marginal: 1,
     enhet: "mnkr",
     exempel: true,
   },
@@ -49,8 +49,8 @@ export const STANDARDMAL: Mal[] = [
     matt: "laneskuld_ub",
     etikett: "Låneskuld, utgående",
     riktning: "hogst",
-    grans: 4900,
-    marginal: 150,
+    grans: 110,
+    marginal: 5,
     enhet: "mnkr",
     exempel: true,
   },
@@ -58,8 +58,8 @@ export const STANDARDMAL: Mal[] = [
     matt: "kassaflode_efter_investeringar",
     etikett: "Kassaflöde efter investeringar",
     riktning: "minst",
-    grans: -150,
-    marginal: 30,
+    grans: -10,
+    marginal: 2,
     enhet: "mnkr",
     exempel: true,
   },
@@ -142,12 +142,35 @@ export async function nyckeltalForScenario(scenario: Record<string, unknown>) {
   return (API["utfall"]!(scenario) as { nyckeltal: Record<string, unknown> }).nyckeltal;
 }
 
-/** Läser det scenario som är aktivt i planeringsvyn just nu. */
-export function aktivtLokaltScenario() {
-  const s = las<{
-    aktivId?: string;
-    scenarier?: Array<{ id: string; namn: string; beskrivning?: string; indata?: unknown }>;
-  }>(NYCKEL_PLANERING);
+type LokaltScenario = { id: string; namn: string; beskrivning?: string; indata?: unknown };
+
+/** Läser det scenario som är aktivt i planeringsvyn just nu.
+ * Planeringen sparar egna scenarier som avvikelser mot basplanen, så den
+ * färdiga indatan hämtas i första hand direkt ur den öppna planeringsvyn. */
+export function aktivtLokaltScenario(): LokaltScenario | null {
+  const ram = document.querySelector<HTMLIFrameElement>('iframe[src*="/planering/"]');
+  try {
+    const w = ram?.contentWindow as
+      | (Window & { Planering?: { aktivtScenario?: () => LokaltScenario | null } })
+      | null
+      | undefined;
+    const a = w?.Planering?.aktivtScenario?.();
+    if (a)
+      return {
+        id: a.id,
+        namn: a.namn,
+        beskrivning: a.beskrivning ?? "",
+        indata: JSON.parse(JSON.stringify(a.indata)) as unknown,
+      };
+  } catch {
+    /* faller tillbaka på lagringen */
+  }
+  const s = las<{ aktivId?: string; scenarier?: LokaltScenario[] }>(NYCKEL_PLANERING);
   if (!s) return null;
-  return s.scenarier?.find((x) => x.id === s.aktivId) ?? null;
+  const a = s.scenarier?.find((x) => x.id === s.aktivId) ?? null;
+  /* Egna scenarier lagras utan färdig indata; utan planeringsvyn går de
+   * inte att återskapa säkert, och då ska basplanen inte publiceras i
+   * deras ställe. */
+  if (!a || (a.id !== "bas" && a.indata == null)) return null;
+  return a;
 }
